@@ -1,18 +1,29 @@
+from fastapi.testclient import TestClient
+import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
+
+from database import Base, get_db
+from models.documents import Document
+from models.users import User
+from main import app
+from dependencies import get_current_user
 
 SQLALCHEMY_DATABASE_URL = "sqlite://"
 
 engine = create_engine(
     SQLALCHEMY_DATABASE_URL,
     connect_args={"check_same_thread": False},
-    poolclass=StaticPool
+    poolclass=StaticPool,
 )
 
 TestingSessionLocal = sessionmaker(
-    autocommit=False, autoFlush=False, bind=engine
+    autocommit=False,
+    autoflush=False,
+    bind=engine,
 )
+
 
 @pytest.fixture
 def db():
@@ -24,17 +35,17 @@ def db():
         database.close()
         Base.metadata.drop_all(bind=engine)
 
+
 @pytest.fixture
 def test_user():
     return User(
         id=5,
-        username="testuser"
+        username="testuser",
     )
 
 
 @pytest.fixture
 def client(db, test_user):
-
     def override_get_db():
         yield db
 
@@ -49,3 +60,23 @@ def client(db, test_user):
 
     app.dependency_overrides.pop(get_db, None)
     app.dependency_overrides.pop(get_current_user, None)
+
+
+@pytest.fixture
+def test_documents(db):
+    doc1 = Document(
+        id=102,
+        title="User 5 document",
+        user_id=5,
+    )
+
+    doc2 = Document(
+        id=103,
+        title="User 8 document",
+        user_id=8,
+    )
+
+    db.add_all([doc1, doc2])
+    db.commit()
+
+    return [doc1, doc2]

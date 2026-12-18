@@ -21,3 +21,15 @@ def test_get_profile():
     assert response.status_code == 200
 
 dependencies_overrides = {}
+
+def test_user_can_access_own_document():
+    response = client.get("/api/documents/102")
+    assert response.status_code == 200
+
+def test_user_cannot_access_other_users_doc():
+    response = client.get("/api/documents/103")
+    assert response.status_code == 403
+
+def test_doc_not_found():
+    response = client.get("/api/documents/99999")
+    assert response.status_code == 404
